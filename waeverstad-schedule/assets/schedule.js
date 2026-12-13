@@ -49,10 +49,12 @@
 		} catch (e) {}
 	}
 
+	// Returns a function that detaches the window listener and the clock, for a timeline that gets replaced.
 	function init(root) {
+		if (root.wvpDestroy) return root.wvpDestroy;
 		var tabs = [].slice.call(root.querySelectorAll('.wvp-daytab'));
 		var panels = [].slice.call(root.querySelectorAll('.wvp-day'));
-		if (!tabs.length) return;
+		if (!tabs.length) return function () {};
 
 		var start = parseFloat(root.getAttribute('data-start')) || 13;
 		var end = parseFloat(root.getAttribute('data-end')) || 24;
@@ -217,7 +219,8 @@
 			var scroller = panel.querySelector('.wvp-scroller');
 			if (scroller) scroller.addEventListener('scroll', function () { queueTuck(panel); }, { passive: true });
 		});
-		window.addEventListener('resize', function () { if (activePanel) queueTuck(activePanel); });
+		function onResize() { if (activePanel) queueTuck(activePanel); }
+		window.addEventListener('resize', onResize);
 
 		// Stars: the timeline slots and the rows in the "Mijn programma" list share data-id.
 		function syncFavourites() {
@@ -411,8 +414,17 @@
 		if (!startTab) startTab = tabs.filter(function (t) { return t.classList.contains('is-today'); })[0] || tabs[0];
 		activate(startTab);
 
-		if (!now.simulated) setInterval(refreshNow, 30000);
+		var clock = now.simulated ? null : setInterval(refreshNow, 30000);
+
+		root.wvpDestroy = function () {
+			window.removeEventListener('resize', onResize);
+			if (clock) clearInterval(clock);
+		};
+		return root.wvpDestroy;
 	}
+
+	// The prototype page builds a timeline from an uploaded Excel file and starts it with this.
+	window.WaeverstadSchedule = { init: init };
 
 	function boot() {
 		[].forEach.call(document.querySelectorAll('[data-wvp]'), init);

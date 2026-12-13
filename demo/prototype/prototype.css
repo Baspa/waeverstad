@@ -1,0 +1,174 @@
+/* Prototype page: the upload panel above the timeline. Same palette and type as the timeline (see DESIGN.md). */
+
+.upload {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: 18px 32px;
+	margin-bottom: 40px;
+	padding: 24px 26px 22px;
+	border-radius: 5px;
+	background: #124a2f;
+	color: #fff;
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.upload h2 {
+	margin: 0 0 8px;
+	color: #ffec96;
+	font-family: 'Lilita One', Poppins, sans-serif;
+	font-weight: 400;
+	font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.5rem);
+	line-height: 1;
+	text-transform: uppercase;
+	text-wrap: balance;
+}
+
+.upload p { margin: 0; color: #e3f5e1; max-width: 60ch; }
+
+.upload-steps { display: grid; gap: 10px; margin: 18px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.upload-steps li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; counter-increment: step; }
+
+.upload-steps li::before {
+	content: counter(step);
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: #fbce06;
+	color: #124a2f;
+	font-family: 'Lilita One', Poppins, sans-serif;
+	font-size: 15px;
+	line-height: 1;
+	transform: rotate(-6deg);
+	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.upload-steps span { padding-top: 2px; }
+.upload a { color: #fbce06; font-weight: 600; text-underline-offset: 3px; }
+.upload a:hover { color: #ffec96; }
+.upload a:focus-visible { outline: 3px solid #fbce06; outline-offset: 2px; border-radius: 2px; }
+
+/* Drop zone: the whole area is the file picker. */
+.dropzone { position: relative; display: flex; }
+
+.upload-input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.dropzone label {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	flex: 1;
+	gap: 12px;
+	box-sizing: border-box;
+	min-height: 210px;
+	padding: 24px;
+	border: 2px dashed rgba(255, 236, 150, 0.7);
+	border-radius: 5px;
+	background: rgba(255, 255, 255, 0.05);
+	text-align: center;
+	cursor: pointer;
+	transition: background-color 0.2s, border-color 0.2s;
+}
+
+.dropzone label:hover,
+.dropzone.is-over label { border-color: #fbce06; border-style: solid; background: rgba(255, 236, 150, 0.12); }
+.upload-input:focus-visible + label { outline: 3px solid #fbce06; outline-offset: 3px; }
+
+.dropzone svg { width: 42px; height: 42px; fill: none; stroke: #ffec96; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
+.dropzone.is-over svg { transform: translateY(-4px); }
+
+.dropzone-button {
+	display: inline-block;
+	padding: 11px 18px 10px;
+	border-radius: 50px;
+	background: #d42e24;
+	color: #fff;
+	font-family: 'Lilita One', Poppins, sans-serif;
+	font-size: 17px;
+	line-height: 1;
+	text-transform: uppercase;
+	transform: rotate(-2deg);
+	box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+
+.dropzone-hint { color: #e3f5e1; font-size: 14px; }
+.dropzone.is-busy label { cursor: progress; }
+.dropzone.is-busy .dropzone-button { opacity: 0.7; }
+
+.upload-privacy { grid-column: 1 / -1; color: #cde9ca; font-size: 13px; }
+
+/* Outcome of an upload */
+.upload-result { grid-column: 1 / -1; }
+.upload-result:empty { display: none; }
+
+.result { padding: 14px 18px 16px; border-radius: 5px; color: #124a2f; }
+.result--busy { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.result--ok { background: #a6eca3; }
+.result--error { background: #fff; box-shadow: inset 0 0 0 3px #d42e24; }
+
+.result h3 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-family: 'Lilita One', Poppins, sans-serif;
+	font-weight: 400;
+	font-size: 19px;
+	line-height: 1.15;
+	text-transform: uppercase;
+}
+
+.result h3:focus { outline: none; }
+.result h3 svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.result--error h3 { color: #d42e24; }
+.result p { margin: 6px 0 0; color: inherit; max-width: 70ch; }
+.result ul { margin: 10px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.45; }
+.result li + li { margin-top: 5px; }
+.result li b { font-weight: 700; }
+
+.result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.result button {
+	min-height: 40px;
+	padding: 0 16px;
+	border: 0;
+	border-radius: 50px;
+	background: #124a2f;
+	color: #fff;
+	font-family: 'Lilita One', Poppins, sans-serif;
+	font-size: 14px;
+	line-height: 1;
+	text-transform: uppercase;
+	cursor: pointer;
+	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.result button:hover { background: #09a552; }
+.result button:focus-visible { outline: 3px solid #fbce06; outline-offset: 2px; }
+
+/* The freshly built timeline lands with a short flash, so the change is noticed. */
+#preview.is-fresh .wvp-theme { animation: upload-fresh 1.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+@keyframes upload-fresh {
+	0% { box-shadow: 0 0 0 6px #fff, 0 4px 10px rgba(0, 0, 0, 0.2); }
+	100% { box-shadow: 0 0 0 0 #fff, 0 4px 10px rgba(0, 0, 0, 0.2); }
+}
+
+@media (max-width: 760px) {
+	.upload { grid-template-columns: minmax(0, 1fr); padding: 20px 16px 18px; }
+	.dropzone label { min-height: 160px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dropzone svg, #preview.is-fresh .wvp-theme { transition: none; animation: none; }
+}

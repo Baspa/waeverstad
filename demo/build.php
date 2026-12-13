@@ -1,16 +1,21 @@
 <?php
 /**
- * Builds the public concept page (GitHub Pages) with the same renderer as the plugin.
+ * Builds the public demo pages (GitHub Pages) with the same renderer as the plugin.
  *
  *   php demo/build.php
  *
- * Output: docs/index.html plus docs/assets/. Open docs/index.html locally or
- * serve it from GitHub Pages (branch main, folder /docs).
+ * Output in docs/:
+ * - index.html      the concept: the new programme page with the 2026 sample
+ * - prototype.html  upload an Excel file (the template) and see the timeline it makes
+ * - assets/         styles, scripts, images, fonts and the example Excel file
+ *
+ * The example Excel file is made by demo/build-template.py; run that first when
+ * schedule.json changes.
  *
  * The site's display face (Intro Rust) is a commercial font and is not shipped
  * here; the demo uses Lilita One as a stand-in. On the real site the plugin
  * picks up Intro Rust from the theme automatically. Lilita One and Poppins are
- * OFL fonts, self-hosted from demo/assets/fonts so the page makes no requests to Google.
+ * OFL fonts, self-hosted from demo/assets/fonts so the pages make no requests to Google.
  */
 
 declare(strict_types=1);
@@ -22,79 +27,52 @@ use Waeverstad\Schedule\Renderer;
 $root = dirname(__DIR__);
 $plugin = $root . '/waeverstad-schedule';
 $sourceAssets = __DIR__ . '/assets';
+$prototypeSource = __DIR__ . '/prototype';
 $out = $root . '/docs';
 
 $data = json_decode((string) file_get_contents($plugin . '/data/schedule.json'), true, 512, JSON_THROW_ON_ERROR);
 $schedule = (new Renderer($data))->render();
 
-$simulations = [
-    ['Zaterdag 14 feb, 16:20', '2026-02-14T16:20'],
-    ['Vrijdag 13 feb, 15:20', '2026-02-13T15:20'],
-    ['Maandag 16 feb, 21:10', '2026-02-16T21:10'],
-    ['Buiten carnaval', ''],
+// Files copied to docs/assets, and a version string so browsers pick up changes.
+$copies = [
+    $plugin . '/assets/schedule.css' => 'schedule.css',
+    $plugin . '/assets/schedule.js' => 'schedule.js',
+    $sourceAssets . '/site.css' => 'site.css',
+    $prototypeSource . '/prototype.css' => 'prototype/prototype.css',
+    $prototypeSource . '/renderer.js' => 'prototype/renderer.js',
+    $prototypeSource . '/xlsx-reader.js' => 'prototype/xlsx-reader.js',
+    $prototypeSource . '/import.js' => 'prototype/import.js',
+    $prototypeSource . '/prototype.js' => 'prototype/prototype.js',
+    $sourceAssets . '/waeverstad-programma-voorbeeld.xlsx' => 'waeverstad-programma-voorbeeld.xlsx',
 ];
-
-$links = '';
-foreach ($simulations as [$label, $moment]) {
-    $href = $moment === '' ? './' : '?now=' . $moment;
-    $links .= '<a href="' . htmlspecialchars($href) . '" data-now="' . htmlspecialchars($moment) . '">' . htmlspecialchars($label) . '</a>';
+foreach (['background.webp', 'hero.webp', 'logo.webp', 'favicon.png'] as $file) {
+    $copies[$sourceAssets . '/' . $file] = $file;
 }
+foreach (glob($sourceAssets . '/fonts/*') as $file) {
+    $copies[$file] = 'fonts/' . basename($file);
+}
+$version = substr(md5(implode('', array_map(fn ($file) => (string) file_get_contents($file), array_keys($copies)))), 0, 8);
 
-$version = substr(md5((string) file_get_contents($plugin . '/assets/schedule.css') . file_get_contents($plugin . '/assets/schedule.js')), 0, 8);
+function page(string $title, string $bar, string $main, string $footer, string $head = '', string $scripts = ''): string
+{
+    global $version;
 
-$html = <<<HTML
+    return <<<HTML
 <!doctype html>
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Programma | Waeverstadfeest (concept)</title>
+<title>{$title}</title>
 <link rel="preload" href="assets/fonts/LilitaOne-Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="icon" href="assets/favicon.png" sizes="192x192">
+<link rel="stylesheet" href="assets/site.css?v={$version}">
 <link rel="stylesheet" href="assets/schedule.css?v={$version}">
-<style>
-/* Self-hosted OFL fonts (see assets/fonts/OFL-*.txt): no requests to Google, so no visitor IPs leave this page. */
-@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(assets/fonts/LilitaOne-Regular.ttf) format('truetype'); }
-@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url(assets/fonts/poppins-400.woff2) format('woff2'); }
-@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url(assets/fonts/poppins-500.woff2) format('woff2'); }
-@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url(assets/fonts/poppins-600.woff2) format('woff2'); }
-@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap; src: url(assets/fonts/poppins-700.woff2) format('woff2'); }
-html { background: #09a552; }
-body { margin: 0; color: #124a2f; font-family: Poppins, Helvetica, Arial, sans-serif; background: #09a552 url(assets/background.webp) left top / 1980px auto repeat; }
-.wvp { --wvp-display: 'Lilita One', Poppins, Helvetica, Arial, sans-serif; }
-.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 16px; background: #124a2f; color: #fff; font-size: 13px; line-height: 1.4; }
-.demo-bar strong { font-family: 'Lilita One', Poppins, sans-serif; font-weight: 400; color: #ffec96; letter-spacing: .03em; text-transform: uppercase; }
-.demo-bar span { color: #d9f5d6; }
-.demo-bar nav { display: flex; flex-wrap: wrap; gap: 4px 12px; }
-.demo-bar a { color: #fff; text-underline-offset: 3px; }
-.demo-bar a[aria-current] { color: #fbce06; font-weight: 600; }
-.site-head { position: relative; height: 220px; background: #2a1d1a url(assets/hero.webp) center 30% / cover; }
-.site-head::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .28); }
-.site-nav { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px 24px; }
-.site-nav img { display: block; height: 64px; width: auto; }
-.site-nav ul { display: flex; gap: clamp(16px, 4vw, 64px); margin: 0; padding: 0; list-style: none; }
-.site-nav a { display: inline-block; padding: 10px 14px 9px; border-radius: 5px; background: #09a552; color: #fff; font-family: 'Lilita One', Poppins, sans-serif; font-size: 15px; line-height: 1; text-decoration: none; text-transform: uppercase; }
-.site-nav a.donate { background: #d42e24; }
-.site-nav a[aria-current] { box-shadow: 0 0 0 2px #fff; }
-.burger { display: none; width: 42px; height: 42px; place-content: center; gap: 5px; border: 2px solid #fff; border-radius: 5px; background: #e6342a; }
-.burger i { display: block; width: 20px; height: 3px; border-radius: 2px; background: #fff; }
-main { padding: 44px 0 72px; }
-.row { width: 80%; max-width: 1080px; margin: 0 auto; }
-.demo-foot { padding: 18px 16px 28px; background: #124a2f; color: #fff; font-size: 13px; text-align: center; }
-@media (max-width: 980px) {
-  .site-head { height: 120px; }
-  .site-nav { padding: 16px; }
-  .site-nav img { height: 46px; }
-  .site-nav ul { display: none; }
-  .burger { display: grid; }
-  main { padding-top: 26px; }
-  .row { width: auto; margin: 0 16px; }
-}
-</style>
+{$head}
 </head>
 <body>
-<div class="demo-bar"><strong>Concept</strong><span>Nieuwe programmapagina met het voorbeeldprogramma van 2026. Bekijk alsof het nu is:</span><nav>{$links}</nav></div>
+<div class="demo-bar">{$bar}</div>
 <header class="site-head">
   <div class="site-nav">
     <a href="https://waeverstadfeest.nl/" aria-label="Waeverstad Feest! home"><img src="assets/logo.webp" alt="Waeverstad Feest!" width="196" height="64"></a>
@@ -109,33 +87,95 @@ main { padding: 44px 0 72px; }
   </div>
 </header>
 <main><div class="row">
-{$schedule}
+{$main}
 </div></main>
-<footer class="demo-foot">Concept voor waeverstadfeest.nl. Het programma is het voorbeeld van 2026; het lettertype is een vervanger.</footer>
+<footer class="demo-foot">{$footer}</footer>
+<script src="assets/schedule.js?v={$version}" defer></script>
+{$scripts}
+</body>
+</html>
+HTML;
+}
+
+// Concept page
+$simulations = [
+    ['Zaterdag 14 feb, 16:20', '2026-02-14T16:20'],
+    ['Vrijdag 13 feb, 15:20', '2026-02-13T15:20'],
+    ['Maandag 16 feb, 21:10', '2026-02-16T21:10'],
+    ['Buiten carnaval', ''],
+];
+$links = '';
+foreach ($simulations as [$label, $moment]) {
+    $href = $moment === '' ? './' : '?now=' . $moment;
+    $links .= '<a href="' . htmlspecialchars($href) . '" data-now="' . htmlspecialchars($moment) . '">' . htmlspecialchars($label) . '</a>';
+}
+$markCurrent = <<<'HTML'
 <script>
 (function () {
   var now = new URLSearchParams(location.search).get('now') || '';
-  document.querySelectorAll('.demo-bar a').forEach(function (a) {
+  document.querySelectorAll('.demo-bar nav a').forEach(function (a) {
     if (a.getAttribute('data-now') === now) a.setAttribute('aria-current', 'true');
   });
 })();
 </script>
-<script src="assets/schedule.js?v={$version}" defer></script>
-</body>
-</html>
 HTML;
+$concept = page(
+    'Programma | Waeverstadfeest (concept)',
+    '<strong>Concept</strong><span>Nieuwe programmapagina met het voorbeeldprogramma van 2026. Bekijk alsof het nu is:</span><nav>' . $links . '</nav>'
+        . '<a class="demo-switch" href="prototype.html">Prototype: Excel uploaden</a>',
+    $schedule,
+    'Concept voor waeverstadfeest.nl. Het programma is het voorbeeld van 2026; het lettertype is een vervanger.',
+    '',
+    $markCurrent
+);
 
-@mkdir($out . '/assets', 0777, true);
-file_put_contents($out . '/index.html', $html);
-copy($plugin . '/assets/schedule.css', $out . '/assets/schedule.css');
-copy($plugin . '/assets/schedule.js', $out . '/assets/schedule.js');
-foreach (['background.webp', 'hero.webp', 'logo.webp', 'favicon.png'] as $file) {
-    copy($sourceAssets . '/' . $file, $out . '/assets/' . $file);
-}
+// Prototype page: the same timeline, plus an upload that rebuilds it from an Excel file.
+$upload = <<<HTML
+<section class="upload" aria-labelledby="upload-title">
+  <div class="upload-intro">
+    <h2 id="upload-title">Programma uploaden</h2>
+    <p>Zo kan het programma straks op de site komen: een Excel-bestand erin, de tijdlijn eruit. Probeer het met het voorbeeld of met een eigen versie.</p>
+    <ol class="upload-steps">
+      <li><span><a href="assets/waeverstad-programma-voorbeeld.xlsx?v={$version}" download>Download het voorbeeld-Excel</a>: het programma van 2026, met maandag al in de nieuwe vorm.</span></li>
+      <li><span>Pas het aan in Excel, Numbers of Google Sheets en bewaar het als .xlsx.</span></li>
+      <li><span>Kies het bestand met de rode knop of sleep het in het vak. Klopt er iets niet, dan zie je per rij wat je moet aanpassen.</span></li>
+    </ol>
+  </div>
+  <div class="dropzone" data-dropzone>
+    <input type="file" id="upload-file" class="upload-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <label for="upload-file">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4.5 14.5v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5"/></svg>
+      <span class="dropzone-button">Kies een Excel-bestand</span>
+      <span class="dropzone-hint">of sleep het hierheen</span>
+    </label>
+  </div>
+  <p class="upload-privacy">Het bestand blijft op je eigen computer: deze pagina leest het in je browser en verstuurt of bewaart niets.</p>
+  <div class="upload-result" role="status" aria-live="polite"></div>
+</section>
+<div id="preview">
+{$schedule}
+</div>
+HTML;
+$prototype = page(
+    'Programma uploaden | Waeverstadfeest (prototype)',
+    '<strong>Prototype</strong><span>Excel uploaden en meteen zien hoe de programmapagina wordt.</span>'
+        . '<a class="demo-switch" href="./">Terug naar het concept</a>',
+    $upload,
+    'Prototype voor waeverstadfeest.nl. Er wordt niets opgeslagen: na het verversen staat het voorbeeld er weer.',
+    '<link rel="stylesheet" href="assets/prototype/prototype.css?v=' . $version . '">',
+    implode("\n", array_map(
+        fn ($file) => '<script src="assets/prototype/' . $file . '?v=' . $version . '" defer></script>',
+        ['renderer.js', 'xlsx-reader.js', 'import.js', 'prototype.js']
+    ))
+);
+
 @mkdir($out . '/assets/fonts', 0777, true);
-foreach (glob($sourceAssets . '/fonts/*') as $file) {
-    copy($file, $out . '/assets/fonts/' . basename($file));
+@mkdir($out . '/assets/prototype', 0777, true);
+file_put_contents($out . '/index.html', $concept);
+file_put_contents($out . '/prototype.html', $prototype);
+foreach ($copies as $from => $to) {
+    copy($from, $out . '/assets/' . $to);
 }
 touch($out . '/.nojekyll');
 
-echo "docs/index.html\n";
+echo "docs/index.html\ndocs/prototype.html\n";

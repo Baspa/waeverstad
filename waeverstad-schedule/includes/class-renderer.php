@@ -32,6 +32,18 @@ final class Renderer
         $this->start = self::hours($dayparts['afternoon']['from'] ?? '13:00');
         $this->end = self::hours($dayparts['evening']['to'] ?? '24:00');
 
+        // An act outside the dayparts (e.g. 11:00) widens the timeline to whole hours around it.
+        foreach ($data['days'] ?? [] as $day) {
+            foreach ($day['items'] ?? [] as $item) {
+                if (isset($item['from'])) {
+                    $this->start = min($this->start, floor(self::hours($item['from'])));
+                }
+                if (isset($item['to'])) {
+                    $this->end = max($this->end, ceil(self::hours($item['to'])));
+                }
+            }
+        }
+
         foreach ($data['locations'] ?? [] as $location) {
             $this->locations[$location['id']] = $location;
         }
@@ -44,7 +56,7 @@ final class Renderer
             return '';
         }
 
-        $html = '<div class="wvp" data-wvp data-start="' . self::e((string) $this->start) . '" data-end="' . self::e((string) $this->end) . '" data-year="' . self::e((string) ($this->data['year'] ?? '')) . '" style="--hours:' . self::e((string) ($this->end - $this->start)) . '">';
+        $html = '<div class="wvp" data-wvp data-start="' . self::num($this->start) . '" data-end="' . self::num($this->end) . '" data-year="' . self::e((string) ($this->data['year'] ?? '')) . '" style="--hours:' . self::num($this->end - $this->start) . '">';
         $html .= '<script>document.currentScript.parentNode.setAttribute("data-js","")</script>';
         $html .= $this->header($days);
         $html .= $this->dayTabs($days);
@@ -175,6 +187,11 @@ final class Renderer
                     $title .= ' <span class="wvp-age">' . self::e($theme['label']) . '</span>';
                 }
                 $titles[] = '<span class="wvp-theme-part">' . $title . '</span>';
+                // Parts ("onderdelen") of a theme, e.g. Rondje Waeverstad within Uit je heilige losbol.
+                $parts = array_values(array_filter(array_map('strval', (array) ($theme['parts'] ?? [])), fn ($part) => $part !== ''));
+                if ($parts !== []) {
+                    $subtitles[] = 'Met ' . implode(' en ', array_map(fn ($part) => '<b>' . self::e($part) . '</b>', $parts));
+                }
                 if (!empty($theme['with'])) {
                     $subtitles[] = self::e($theme['with']);
                 }
@@ -196,16 +213,16 @@ final class Renderer
         $html = '<div class="wvp-ruler" aria-hidden="true"><span class="wvp-corner"></span><div class="wvp-ticks">';
         for ($hour = $first; $hour <= $last; $hour++) {
             $t = $hour - $this->start;
-            $html .= '<span class="wvp-tick" style="--t:' . $t . '">' . sprintf('%02d:00', $hour % 24) . '</span>';
+            $html .= '<span class="wvp-tick" style="--t:' . self::num($t) . '">' . sprintf('%02d:00', $hour % 24) . '</span>';
             if ($hour < $this->end) {
-                $html .= '<span class="wvp-tick wvp-tick--half" style="--t:' . ($t + 0.5) . '">' . sprintf('%02d:30', $hour % 24) . '</span>';
+                $html .= '<span class="wvp-tick wvp-tick--half" style="--t:' . self::num($t + 0.5) . '">' . sprintf('%02d:30', $hour % 24) . '</span>';
             }
         }
         $html .= '</div></div>';
 
         $html .= '<div class="wvp-hourlines" aria-hidden="true">';
         for ($hour = $first; $hour <= $last; $hour++) {
-            $html .= '<i style="--t:' . ($hour - $this->start) . '"></i>';
+            $html .= '<i style="--t:' . self::num($hour - $this->start) . '"></i>';
         }
 
         return $html . '</div>';
@@ -222,7 +239,7 @@ final class Renderer
 
         $firstFrom = self::hours($items[0]['from']);
         if ($firstFrom - $this->start >= 1) {
-            $html .= '<li class="wvp-gap" aria-hidden="true" style="--from:0;--dur:' . ($firstFrom - $this->start) . '"><span>'
+            $html .= '<li class="wvp-gap" aria-hidden="true" style="--from:0;--dur:' . self::num($firstFrom - $this->start) . '"><span>'
                 . self::e('Vanaf ' . $items[0]['from'] . ' · ' . $items[0]['title']) . '</span></li>';
         }
 
@@ -245,7 +262,7 @@ final class Renderer
                 $classes .= ' wvp-slot--roomy';
             }
 
-            $html .= '<li class="' . $classes . '" style="--from:' . ($from - $this->start) . ';--dur:' . ($to - $from) . '" data-id="' . self::e($this->slotKey($item, $location['id'])) . '" data-from="' . $from . '" data-to="' . $to . '">';
+            $html .= '<li class="' . $classes . '" style="--from:' . self::num($from - $this->start) . ';--dur:' . self::num($to - $from) . '" data-id="' . self::e($this->slotKey($item, $location['id'])) . '" data-from="' . self::num($from) . '" data-to="' . self::num($to) . '">';
             $html .= '<div class="wvp-slot-inner">';
             if ($highlight) {
                 $html .= '<span class="wvp-flag">' . self::e($item['title']) . '</span>';
@@ -279,7 +296,7 @@ final class Renderer
             }
             $from = self::hours($dayparts[$key]['from']);
             $to = self::hours($dayparts[$key]['to']);
-            $html .= '<span style="--from:' . ($from - $this->start) . ';--dur:' . ($to - $from) . '"><b>' . self::e($dayparts[$key]['label']) . '</b></span>';
+            $html .= '<span style="--from:' . self::num($from - $this->start) . ';--dur:' . self::num($to - $from) . '"><b>' . self::e($dayparts[$key]['label']) . '</b></span>';
         }
 
         return $html . '</div></div>';
@@ -318,7 +335,7 @@ final class Renderer
                 ? ($dayparts['afternoon']['label'] ?? 'Middag') . ' + ' . mb_strtolower($dayparts['evening']['label'] ?? 'avond')
                 : ($dayparts[$daypart]['label'] ?? ucfirst($daypart));
 
-            $html .= '<li class="wvp-slot wvp-slot--daypart' . ($daypart === 'allday' ? ' wvp-slot--allday' : '') . '" style="--from:' . ($from - $this->start) . ';--dur:' . ($to - $from) . ';--lane:' . $lane . '" data-id="' . self::e($this->slotKey($item, $location['id'])) . '" data-from="' . $from . '" data-to="' . $to . '">';
+            $html .= '<li class="wvp-slot wvp-slot--daypart' . ($daypart === 'allday' ? ' wvp-slot--allday' : '') . '" style="--from:' . self::num($from - $this->start) . ';--dur:' . self::num($to - $from) . ';--lane:' . $lane . '" data-id="' . self::e($this->slotKey($item, $location['id'])) . '" data-from="' . self::num($from) . '" data-to="' . self::num($to) . '">';
             $html .= '<div class="wvp-slot-inner">';
             $html .= '<span class="wvp-part">' . self::e($daypartLabel) . '</span>';
             $html .= '<span class="wvp-name">' . self::e($item['title']) . '</span>';
@@ -396,12 +413,23 @@ final class Renderer
         return new \DateTimeImmutable($date . ' 12:00:00', new \DateTimeZone('Europe/Amsterdam'));
     }
 
+    /**
+     * Stable key for a visitor's star. Letters are kept as they are (no transliteration),
+     * so the key is the same on every server and in the browser-side renderer.
+     */
     private function slotKey(array $item, string $locationId): string
     {
-        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $item['title']) ?: $item['title'];
-        $slug = strtolower(trim((string) preg_replace('/[^a-z0-9]+/i', '-', $ascii), '-'));
+        $slug = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', '-', mb_strtolower($item['title'])), '-');
 
         return implode('_', [$this->currentDate, $locationId, $item['from'] ?? ($item['daypart'] ?? ''), $slug]);
+    }
+
+    /** Numbers for inline styles and data attributes: at most four decimals, no trailing zeros. */
+    private static function num(float $value): string
+    {
+        $text = rtrim(rtrim(number_format(round($value, 4), 4, '.', ''), '0'), '.');
+
+        return $text === '-0' ? '0' : $text;
     }
 
     private static function joinNames(array $names): string

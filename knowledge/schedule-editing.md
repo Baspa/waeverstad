@@ -2,14 +2,28 @@
 
 How the programme gets onto the site today, what data the timeline needs, and the options for letting the association edit it themselves.
 
-_Status: open decision. Last updated 2026-11-08._
+_Status: direction chosen (Excel template, see below); the WP-admin upload is not built yet. Last updated 2026-12-13._
 
 ## How it is delivered today
 
-- The association publishes the programme as **poster images** (PNG). The 2026 set is in `reference/2026/`: an overview, the Waevertent and the horeca.
-- It is **not known** what the posters are made from (Excel, Google Sheets, Canva, a designer working in InDesign, …). Ask the association before choosing an option below.
+- On the site, the programme is published as **poster images** (PNG). The 2026 set is in `reference/2026/`: an overview, the Waevertent and the horeca.
+- Behind the posters is an **Excel workbook** ("Tijdschema 2026"). It is a visual grid, not a list:
+  - one tab with a title row, then time labels every half hour from 11:00 (each label spans two columns, so **one column is 15 minutes**);
+  - a block per day (Donderdag, Vrijdag, …) with a row per location;
+  - acts are **merged cells** stretched over their time slots;
+  - each day has separate names for *middag* and *avond*.
+- The workbook also holds a scratch tab with **artist fees** and a copy of the grid made for one person. **It must never be committed to this repo or uploaded to the site.** Only the programme itself belongs here.
+- A grid like this can't be read reliably by a program. Times come from merged-cell widths, and the location comes from the row position. So we don't import it; we replace it with a template (below).
 - For the concept, the 2026 programme was typed over from the posters into `waeverstad-schedule/data/schedule.json`. Waevertent times were read off the poster.
 - Right now only someone comfortable editing JSON can change the programme. In practice that means the site maintainer.
+
+## What changes in 2027
+
+Most days no longer have a separate afternoon and evening name. A day gets **one title** with its parts underneath:
+
+> Maandag: **Uit je heilige losbol**, with *Rondje Waeverstad* as a part
+
+and not "middag: Rondje Waeverstad, avond: Uit je heilige losbol". In the data this is a day theme with `parts` (see the README). The timeline shows it as the day banner with "Met **Rondje Waeverstad**" underneath. A day can still have two titles if it really needs them.
 
 ## What the timeline needs
 
@@ -28,44 +42,59 @@ The data format is documented in the README ("Updating the programme"). In plain
 | Label | no | e.g. `18+` |
 | Highlight | no | Yes or no. Marks a special moment (red flag), e.g. "Eerste vat aanslaan" |
 
-**Per day:** the theme title(s), with an optional subtitle and label.
+**Per day:** the date and the title, with optional parts (e.g. "Rondje Waeverstad"), a subtitle and a label. Usually one title per day; two are allowed.
 
 **Fixed per year:** the list of locations and which ones are stages and which are horeca. The daypart times (afternoon 13:00–19:00, evening 19:00–24:00) are also fixed per year.
 
-This fits naturally in a spreadsheet: one tab for acts and one tab for day themes.
+This fits naturally in a spreadsheet with **one row per act**. The template (below) has three tabs: Programma, Dagen and Locaties.
 
 ## Options
 
 | | Option | Effort | Who can edit | Risk |
 |---|---|---|---|---|
 | 1 | They send it in any format, the maintainer updates the JSON | None | Maintainer only | Every change waits for one person, including during carnival |
-| 2 | **Spreadsheet template + CSV upload in WP-admin** | Medium | Anyone with WP access | Low: validated and previewed before it goes live |
+| 2 | **Excel template + upload in WP-admin** | Medium | Anyone with WP access | Low: validated and previewed before it goes live |
 | 3 | Linked Google Sheet, read by the site directly | Medium | Anyone with access to the sheet | No check before going live. Depends on Google, and needs caching and a fallback |
 | 4 | Edit screen inside WordPress (forms per day and act) | High | Anyone with WP access | More code to maintain. Clumsy for long lists of acts |
 
-### Recommendation: option 2
+### Chosen: option 2, with an `.xlsx` template
 
-Volunteers already know spreadsheets, and if the programme is drafted in Excel or Sheets today, almost nothing changes for them. The upload step is the safety net:
+The programme is already drafted in Excel, so volunteers keep their tool. What changes is the **shape** of the sheet: a list with one row per act instead of a drawn grid. Uploading the `.xlsx` directly (no CSV export) keeps it one step.
 
-1. Download the template (Excel / Google Sheets) and fill it in.
-2. In WP-admin, open the plugin's page and upload the sheet as CSV.
-3. The plugin checks every row and reports problems in plain Dutch:
-   - "Rij 14: eindtijd ligt vóór begintijd"
-   - "Locatie 'Waeverplein' bestaat niet"
-   - "Gij&Ik heeft geen tijden, alleen middag/avond"
-4. A preview shows the timeline as it will look. Publish only when it is right.
-5. The previous version is kept, so a bad upload can be rolled back.
+**Prototype:** https://baspa.github.io/waeverstad/prototype.html. It shows the flow to the association before any WordPress work is done:
 
-Checks to build in:
-- The date falls on a carnival day.
-- The location exists.
-- Stages have start and end times, and horeca has a daypart.
-- The end time is after the start time.
-- Times are valid `HH:MM`.
-- Overlapping acts on the same stage get a warning.
-- Highlights are only allowed on stages.
+1. Download the example Excel (`demo/assets/waeverstad-programma-voorbeeld.xlsx`, generated from `schedule.json` by `demo/build-template.py`). It holds the 2026 programme, with Monday already in the 2027 form.
+2. Edit it in Excel, Numbers or Google Sheets and save as `.xlsx`.
+3. Upload it on the prototype page: the timeline below is rebuilt from the file, or a list says per tab and row what is wrong.
 
-Option 3 is attractive for last-minute changes during carnival. It could be added later as a second source, but not as the only source.
+The prototype reads the file in the browser and sends or stores nothing. Its code (`demo/prototype/`):
+
+| File | Role |
+|---|---|
+| `xlsx-reader.js` | Unzips the `.xlsx` and reads cell values; no library |
+| `import.js` | Maps the three tabs to the `schedule.json` format and checks every row |
+| `renderer.js` | JavaScript port of the PHP renderer; `parity-test.mjs` checks the output is byte for byte the same |
+| `prototype.js` | The upload UI |
+
+**The template** (column names are matched loosely, so "Van (of dagdeel)" and "van" both work):
+
+- **Programma:** Dag, Locatie, Van, Tot, Naam, Met, Label, Bijzonder. Horeca puts *middag*, *avond* or *hele dag* in Van and leaves Tot empty.
+- **Dagen:** Dag, Datum, Titel, Onderdelen (comma-separated), Ondertitel, Label. Two rows for the same day give two titles.
+- **Locaties:** Naam, Soort (podium/horeca), Waar.
+- **Uitleg:** instructions in Dutch, including "no prices, contact details or internal notes in this file".
+
+**Checks** (errors block the upload; the message names the tab and row):
+- The day exists in Dagen, and the date matches the weekday.
+- The location exists in Locaties.
+- Stages have a start and end time, and horeca has a daypart and no times.
+- Times are readable (`19:30`, `19.30u`, `19u` or an Excel time). The end is after the start, and `00:00` as an end time means midnight. Acts running past midnight are refused with an explanation, because the timeline stops at 00:00.
+- Acts on the same stage don't overlap.
+- Highlights (`Bijzonder`) are only allowed on stages.
+- Not a `.xlsx` (an old `.xls`, a password-protected or empty file, the old grid workbook): a plain message saying what to do.
+
+**Still to build for the real site:** the same import in PHP inside the plugin, an upload page in WP-admin with a preview before publishing, and keeping the previous version so a bad upload can be rolled back. The JS importer and its tests are the specification for that.
+
+Option 3 is attractive for last-minute changes during carnival. It could be added later as a second source, but not as the only source. A Google Sheet with the same three tabs would work with the same importer.
 
 Whether a field plugin such as ACF is installed is unknown, because the front-end page doesn't show it. Check in WP-admin before considering option 4.
 
@@ -74,11 +103,12 @@ Whether a field plugin such as ACF is installed is unknown, because the front-en
 - **Stars depend on the act's identity.** A visitor's "Mijn programma" is stored per act, keyed on date, location, start time (or daypart) and name. Renaming an act or moving its start time during carnival removes it from visitors' stars. Fixing a typo before the programme is published is fine; changing names afterwards should be rare.
 - **Stars are stored per year** (`year` in the data). A new year starts with an empty "Mijn programma".
 - **No invented times for horeca.** If the association does have exact horeca times one year, the format would need to change. Don't put made-up times in the daypart fields.
+- **Keep internal data out.** Fees, phone numbers and notes stay in the association's own workbook. The template only has the columns the site shows, and the importer ignores any other tabs or columns. It still can't stop someone typing a price into the "Met" field.
 
 ## Questions for the association
 
-1. What do you make the programme in today, before it becomes a poster?
-2. Who puts it together, and who should be able to change it on the site?
+1. ~~What do you make the programme in today?~~ An Excel grid (see above).
+2. Who puts it together, and who should be able to change it on the site? Can they work from the template instead of the grid?
 3. How often does it change after it is published, and do changes happen during carnival itself?
 4. Do the horeca venues ever have exact times, or always afternoon/evening?
 5. When will the 2027 programme be ready? (2027 carnival: 4–9 February.)

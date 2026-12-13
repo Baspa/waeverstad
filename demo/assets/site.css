@@ -1,0 +1,43 @@
+/* Shared chrome of the demo pages (concept and prototype): a stand-in for the waeverstadfeest.nl header and fonts. */
+/* Self-hosted OFL fonts (see fonts/OFL-*.txt): no requests to Google, so no visitor IPs leave this page. */
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/LilitaOne-Regular.ttf) format('truetype'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/poppins-400.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/poppins-500.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/poppins-600.woff2) format('woff2'); }
+@font-face { font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/poppins-700.woff2) format('woff2'); }
+html { background: #09a552; }
+body { margin: 0; color: #124a2f; font-family: Poppins, Helvetica, Arial, sans-serif; background: #09a552 url(background.webp) left top / 1980px auto repeat; }
+.wvp { --wvp-display: 'Lilita One', Poppins, Helvetica, Arial, sans-serif; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 9px 16px; background: #124a2f; color: #fff; font-size: 13px; line-height: 1.4; }
+.demo-bar strong { font-family: 'Lilita One', Poppins, sans-serif; font-weight: 400; color: #ffec96; letter-spacing: .03em; text-transform: uppercase; }
+.demo-bar span { color: #d9f5d6; }
+.demo-bar nav { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.demo-bar a { color: #fff; text-underline-offset: 3px; }
+.demo-bar a[aria-current] { color: #fbce06; font-weight: 600; }
+.site-head { position: relative; height: 220px; background: #2a1d1a url(hero.webp) center 30% / cover; }
+.site-head::after { content: ''; position: absolute; inset: 0; background: rgba(0, 0, 0, .28); }
+.site-nav { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 26px 24px; }
+.site-nav img { display: block; height: 64px; width: auto; }
+.site-nav ul { display: flex; gap: clamp(16px, 4vw, 64px); margin: 0; padding: 0; list-style: none; }
+.site-nav a { display: inline-block; padding: 10px 14px 9px; border-radius: 5px; background: #09a552; color: #fff; font-family: 'Lilita One', Poppins, sans-serif; font-size: 15px; line-height: 1; text-decoration: none; text-transform: uppercase; }
+.site-nav a.donate { background: #d42e24; }
+.site-nav a[aria-current] { box-shadow: 0 0 0 2px #fff; }
+.burger { display: none; width: 42px; height: 42px; place-content: center; gap: 5px; border: 2px solid #fff; border-radius: 5px; background: #e6342a; }
+.burger i { display: block; width: 20px; height: 3px; border-radius: 2px; background: #fff; }
+main { padding: 44px 0 72px; }
+.row { width: 80%; max-width: 1080px; margin: 0 auto; }
+.demo-foot { padding: 18px 16px 28px; background: #124a2f; color: #fff; font-size: 13px; text-align: center; }
+@media (max-width: 980px) {
+  .site-head { height: 120px; }
+  .site-nav { padding: 16px; }
+  .site-nav img { height: 46px; }
+  .site-nav ul { display: none; }
+  .burger { display: grid; }
+  main { padding-top: 26px; }
+  .row { width: auto; margin: 0 16px; }
+}
+.demo-bar .demo-switch { margin-left: auto; padding: 4px 10px 3px; border-radius: 50px; background: #fbce06; color: #124a2f; font-weight: 600; text-decoration: none; }
+.demo-bar .demo-switch:hover { background: #ffec96; }
+.demo-bar a:focus-visible, .site-nav a:focus-visible { outline: 3px solid #fbce06; outline-offset: 2px; }
+::selection { background: #fbce06; color: #124a2f; }
+@media (max-width: 640px) { .demo-bar .demo-switch { margin-left: 0; } }

@@ -185,6 +185,7 @@
 }
 
 .wvp .wvp-theme-sub { margin-top: 3px; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.wvp .wvp-theme-sub b { font-weight: 700; } /* the parts ("onderdelen") of a day */
 
 .wvp .wvp-age {
 	display: inline-block;

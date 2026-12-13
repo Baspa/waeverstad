@@ -6,13 +6,17 @@ The first piece is a new programme page. The old page showed the programme as th
 
 **Live concept:** https://baspa.github.io/waeverstad/ (2026 sample programme; use the links in the top bar to simulate a moment during carnival)
 
+**Prototype, Excel upload:** https://baspa.github.io/waeverstad/prototype.html. Upload a filled-in Excel template and the timeline is rebuilt from it. This shows the association how editing could work. It runs entirely in the browser; the real WP-admin upload isn't built yet.
+
 ## What's in here
 
 | Path | What |
 |---|---|
 | `waeverstad-schedule/` | WordPress plugin with the `[waeverstad_schedule]` shortcode |
 | `waeverstad-schedule/data/schedule.json` | The programme. This is the file you edit each year |
-| `demo/build.php` | Builds the public concept page into `docs/` using the same renderer |
+| `demo/build.php` | Builds the public concept and prototype pages into `docs/` using the same renderer |
+| `demo/build-template.py` | Builds the example Excel template from `schedule.json` |
+| `demo/prototype/` | The upload prototype: xlsx reader, importer, JS port of the renderer, parity test |
 | `docs/` | GitHub Pages output (do not edit by hand; rebuild instead) |
 | `reference/2026/` | The old posters and logo, kept as source material |
 | `PRODUCT.md` | Product context: who uses this, constraints, principles |
@@ -72,7 +76,8 @@ Edit `waeverstad-schedule/data/schedule.json` and upload the plugin again (or re
   "days": [
     {
       "date": "2027-02-04",
-      "themes": [{"title": "Vùrspoelen", "with": "Optional subtitle", "label": "18+"}],
+      // usually one title per day; parts show as "Met Rondje Waeverstad" under it
+      "themes": [{"title": "Uit je heilige losbol", "parts": ["Rondje Waeverstad"], "with": "Optional subtitle", "label": "18+"}],
       "items": [
         // stages: exact times
         {"location": "waevertent", "session": "Carnaval XXL", "from": "19:00", "to": "20:30", "title": "Act name", "with": "Optional line"},
@@ -91,13 +96,19 @@ Edit `waeverstad-schedule/data/schedule.json` and upload the plugin again (or re
 - A different file location can be set with the `waeverstad_schedule_data_path` filter.
 - A visitor's stars are stored per `year`, so a new year starts with a clean "Mijn programma".
 
-## Building the concept page
+## Building the demo pages
 
 ```sh
-php demo/build.php   # writes docs/index.html and docs/assets/
+python3 demo/build-template.py        # only when schedule.json changed: rebuilds the example Excel (needs openpyxl)
+php demo/build.php                    # writes docs/index.html, docs/prototype.html and docs/assets/
+node demo/prototype/parity-test.mjs   # the JS renderer must give byte-identical HTML to the PHP one
 ```
 
-Open `docs/index.html` locally, or push: GitHub Pages serves `docs/` from `main`. Add `?now=2026-02-14T16:20` to any URL to pretend it's that moment.
+Serve `docs/` locally (e.g. `php -S 127.0.0.1:8000 -t docs`), or push: GitHub Pages serves `docs/` from `main`. Add `?now=2026-02-14T16:20` to any URL to pretend it's that moment.
+
+The prototype can't rely on PHP, so `demo/prototype/renderer.js` is a line-by-line port of `class-renderer.php`. Change both together and run the parity test. The Excel template's tabs and column names are the contract with `demo/prototype/import.js`; [knowledge/schedule-editing.md](knowledge/schedule-editing.md) describes them and the checks.
+
+Never commit the association's own programme workbook: it contains artist fees.
 
 The demo uses **Lilita One** as a stand-in, because Intro Rust is a commercial font and isn't included in this public repo. Lilita One and Poppins are OFL fonts and are self-hosted from `demo/assets/fonts/` (licences next to them), so the demo makes no requests to Google. Never add Intro Rust or other commercial font files there: `.gitignore` only lets that folder through.
 
@@ -106,5 +117,5 @@ The demo uses **Lilita One** as a stand-in, because Intro Rust is a commercial f
 - The 2027 programme isn't known yet. The 2026 data is a sample; times in the Waevertent were read off the poster.
 - A clean cut-out of the mascot illustration would be nice for the page, but we need to ask the association for the original file.
 - Linking programme items to the Tickets page hasn't been decided.
-- If non-technical volunteers need to edit the programme later, a WP-admin editor can replace the JSON file.
+- Editing by volunteers: the direction is the Excel template (see the prototype). Still to build: the importer in PHP and an upload page with a preview in WP-admin.
 - Ideas for later, from the design review: a cue for what's up next when the live act ends; the page title as the tilted ribbon banner from the posters; a sharper version of the woven background for phones.

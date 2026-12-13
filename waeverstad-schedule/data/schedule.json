@@ -107,8 +107,7 @@
     {
       "date": "2026-02-16",
       "themes": [
-        {"title": "Rondje Waeverstad", "with": "Thema: rood-wit-groen"},
-        {"title": "Uit je heilige losbol"}
+        {"title": "Uit je heilige losbol", "parts": ["Rondje Waeverstad"], "with": "Thema: rood-wit-groen"}
       ],
       "items": [
         {"location": "waevertent", "session": "Rondje Waeverstad", "from": "13:00", "to": "19:00", "title": "DJ Bart & Blaaskapellen"},
