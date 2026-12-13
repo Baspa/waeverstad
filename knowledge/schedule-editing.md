@@ -13,7 +13,7 @@ _Status: direction chosen (Excel template, see below); the WP-admin upload is no
   - acts are **merged cells** stretched over their time slots;
   - each day has separate names for *middag* and *avond*.
 - The workbook also holds a scratch tab with **artist fees** and a copy of the grid made for one person. **It must never be committed to this repo or uploaded to the site.** Only the programme itself belongs here.
-- A grid like this can't be read reliably by a program. Times come from merged-cell widths, and the location comes from the row position. So we don't import it; we replace it with a template (below).
+- A grid like this is fragile to read by program: times come from merged-cell widths and locations from notes in brackets. The template (below) replaces it. **For now the prototype also reads the grid** (see "Temporary: the old grid"), so the association can see their current file on the new timeline while they switch.
 - For the concept, the 2026 programme was typed over from the posters into `waeverstad-schedule/data/schedule.json`. Waevertent times were read off the poster.
 - Right now only someone comfortable editing JSON can change the programme. In practice that means the site maintainer.
 
@@ -91,6 +91,33 @@ The prototype reads the file in the browser and sends or stores nothing. Its cod
 - Acts on the same stage don't overlap.
 - Highlights (`Bijzonder`) are only allowed on stages.
 - Not a `.xlsx` (an old `.xls`, a password-protected or empty file, the old grid workbook): a plain message saying what to do.
+
+### Temporary: the old grid
+
+At the request of the site maintainer, the prototype also accepts the old timetable workbook (`demo/prototype/import-grid.js`). It is a bridge, not a second format to keep: once the association works from the template it can be removed (one script tag in `demo/build.php` and the `readWorkbook` branch in `prototype.js`).
+
+How the grid is read:
+- **Header row:** evenly spaced times (`11.00u`, `11.30u`, …) give the time of every column (15 minutes in the 2026 file).
+- **Days:** a weekday name left of the times (Donderdag … Dinsdag) starts a day. That row holds the day titles, usually one for middag and one for avond. They show as "Titel A & Titel B" in the banner, as in 2026. A title block before 13:00 isn't used as a title.
+- **Acts:** the rows below the day row. Each cell, usually merged over its slots, is one act.
+- **Text in brackets:**
+  - a location, e.g. `(tent)`, `(buiten)`, `(Gij&ik)`, `(buiten + tent)`;
+  - a start time such as `(22.55u)`, which becomes "Begint om 22:55" if it differs from the block;
+  - `(ovb)`, which becomes an "o.v.b." label;
+  - anything else becomes the line under the name.
+- **Location:** an act without one takes the first location named in the day title above it, and otherwise the Waevertent. Every location in the grid is drawn as a stage with times.
+- **Highlights:** an orange cell (`FFC000`) of at most 30 minutes is a special moment with the red flag. Longer orange blocks (sing-alongs, the Cantus) are ordinary acts.
+- **Dates:** the grid has none. They follow from the year in the title: carnival Thursday is 52 days before Easter, so 2027 runs from 4 to 9 February.
+- **Left out, with a warning:**
+  - "Opbouw" and "soundcheck" items;
+  - a Wednesday;
+  - a day that appears twice;
+  - acts past midnight;
+  - an act overlapping another in the same place (the first one stays).
+  The grid is lenient on purpose: it shows what it can, and the warnings say what is missing.
+- **Not in the grid:** the horeca and the parts per day. Those only come through the template.
+
+With the 2026 workbook this gives 53 acts on 6 days, in the Waevertent, Buiten podium and Gij&Ik. That is the concept version: the posters were made from a later one.
 
 **Still to build for the real site:** the same import in PHP inside the plugin, an upload page in WP-admin with a preview before publishing, and keeping the previous version so a bad upload can be rolled back. The JS importer and its tests are the specification for that.
 

@@ -309,7 +309,13 @@
 		return { data: data, errors: errors, warnings: warnings, stats: { acts: acts, days: ordered.length, locations: locations.length } };
 	}
 
-	var api = { fromSheets: fromSheets, parseTime: parseTime, parseDate: parseDate };
+	var api = {
+		fromSheets: fromSheets,
+		parseTime: parseTime,
+		parseDate: parseDate,
+		// shared with import-grid.js
+		helpers: { DAYPARTS: DAYPARTS, WEEKDAYS: WEEKDAYS, text: text, formatTime: formatTime, weekdayOf: weekdayOf, slug: slug, quote: quote, inReadingOrder: inReadingOrder }
+	};
 	if (typeof module === 'object' && module.exports) module.exports = api;
 	else root.WaeverstadImport = api;
 })(typeof window !== 'undefined' ? window : this);

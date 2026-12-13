@@ -1,7 +1,9 @@
 /*
  * Prototype page: read an uploaded Excel file in the browser, check it, and
  * replace the timeline with one built from it. Nothing is sent or stored.
- * Needs renderer.js, xlsx-reader.js, import.js and schedule.js.
+ * Reads the template (Programma, Dagen, Locaties) and, for now, also the old
+ * timetable grid (import-grid.js).
+ * Needs renderer.js, xlsx-reader.js, import.js, import-grid.js and schedule.js.
  */
 (function () {
 	'use strict';
@@ -105,6 +107,24 @@
 
 	function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
+	// The template when it has its tabs; otherwise the old timetable grid, if the file is one.
+	function readWorkbook(book) {
+		var TEMPLATE_TABS = ['programma', 'dagen', 'locaties'];
+		var isTemplate = book.names.some(function (name) { return TEMPLATE_TABS.indexOf(name.trim().toLowerCase()) >= 0; });
+		if (!isTemplate) {
+			var gridSheet = window.WaeverstadGrid && window.WaeverstadGrid.find(book);
+			if (gridSheet) {
+				var outcome = window.WaeverstadGrid.fromBook(book, gridSheet);
+				outcome.grid = true;
+				return outcome;
+			}
+			return { errors: [{ sheet: null, row: null, message: 'Dit is geen invulbestand (met de tabbladen Programma, Dagen en Locaties) en ook geen oud rooster (een rij met tijden zoals 13.00u, met de dagen eronder). Gebruik het voorbeeldbestand als basis.' }], warnings: [] };
+		}
+		var sheets = {};
+		book.names.forEach(function (name) { sheets[name] = book.sheets[name].rows; });
+		return window.WaeverstadImport.fromSheets(sheets);
+	}
+
 	async function handle(file) {
 		if (!file) return;
 		zone.classList.add('is-busy');
@@ -114,8 +134,7 @@
 
 		var outcome;
 		try {
-			var sheets = await window.WaeverstadXlsx.read(await file.arrayBuffer());
-			outcome = window.WaeverstadImport.fromSheets(sheets);
+			outcome = readWorkbook(await window.WaeverstadXlsx.readBook(await file.arrayBuffer()));
 		} catch (err) {
 			outcome = { errors: [{ sheet: null, row: null, message: err && err.message ? err.message : 'Het bestand kon niet worden gelezen.' }], warnings: [] };
 		}
@@ -134,8 +153,15 @@
 		mount(window.WaeverstadRenderer.render(outcome.data, { title: 'Programma' }));
 		var ok = el('div', 'result result--ok');
 		var s = outcome.stats;
-		ok.appendChild(heading('ok', 'Ingelezen: ' + plural(s.acts, 'act', 'acts') + ' op ' + plural(s.days, 'dag', 'dagen')));
-		ok.appendChild(el('p', '', '‘' + file.name + '’ staat hieronder als programmapagina, met ' + plural(s.locations, 'locatie', 'locaties') + '. Zo zien bezoekers het.'));
+		var counts = plural(s.acts, 'act', 'acts') + ' op ' + plural(s.days, 'dag', 'dagen');
+		if (outcome.grid) {
+			ok.appendChild(heading('ok', 'Oud rooster ingelezen: ' + counts));
+			ok.appendChild(el('p', '', '‘' + file.name + '’ (tabblad ‘' + outcome.sheet + '’) staat hieronder als programmapagina, met ' + plural(s.locations, 'locatie', 'locaties') + '. Zo zien bezoekers het.'));
+			ok.appendChild(el('p', '', 'Dit is de oude indeling en werkt tijdelijk. De horeca staat niet in dit rooster; die en de onderdelen per dag kunnen alleen in het nieuwe invulbestand.'));
+		} else {
+			ok.appendChild(heading('ok', 'Ingelezen: ' + counts));
+			ok.appendChild(el('p', '', '‘' + file.name + '’ staat hieronder als programmapagina, met ' + plural(s.locations, 'locatie', 'locaties') + '. Zo zien bezoekers het.'));
+		}
 		if (outcome.warnings.length) {
 			ok.appendChild(el('p', '', 'Let op:'));
 			ok.appendChild(messageList(outcome.warnings));

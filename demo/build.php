@@ -42,6 +42,7 @@ $copies = [
     $prototypeSource . '/renderer.js' => 'prototype/renderer.js',
     $prototypeSource . '/xlsx-reader.js' => 'prototype/xlsx-reader.js',
     $prototypeSource . '/import.js' => 'prototype/import.js',
+    $prototypeSource . '/import-grid.js' => 'prototype/import-grid.js',
     $prototypeSource . '/prototype.js' => 'prototype/prototype.js',
     $sourceAssets . '/waeverstad-programma-voorbeeld.xlsx' => 'waeverstad-programma-voorbeeld.xlsx',
 ];
@@ -140,6 +141,7 @@ $upload = <<<HTML
       <li><span>Pas het aan in Excel, Numbers of Google Sheets en bewaar het als .xlsx.</span></li>
       <li><span>Kies het bestand met de rode knop of sleep het in het vak. Klopt er iets niet, dan zie je per rij wat je moet aanpassen.</span></li>
     </ol>
+    <p class="upload-legacy"><b>Tijdelijk:</b> het oude rooster-Excel (de tijdtabel met kwartieren) kan ook. Dan komen de acts uit dat rooster op de tijdlijn, zonder horeca.</p>
   </div>
   <div class="dropzone" data-dropzone>
     <input type="file" id="upload-file" class="upload-input" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
@@ -165,7 +167,7 @@ $prototype = page(
     '<link rel="stylesheet" href="assets/prototype/prototype.css?v=' . $version . '">',
     implode("\n", array_map(
         fn ($file) => '<script src="assets/prototype/' . $file . '?v=' . $version . '" defer></script>',
-        ['renderer.js', 'xlsx-reader.js', 'import.js', 'prototype.js']
+        ['renderer.js', 'xlsx-reader.js', 'import.js', 'import-grid.js', 'prototype.js']
     ))
 );
 

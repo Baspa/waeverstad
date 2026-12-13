@@ -4,8 +4,13 @@
  * nothing leaves the visitor's computer.
  *
  *   WaeverstadXlsx.read(arrayBuffer) -> Promise<{ [sheetName]: [{ row, cells: { A: value, ... } }] }>
+ *   WaeverstadXlsx.readBook(arrayBuffer) -> Promise<{ names: [sheetName, ...], sheets: { [sheetName]: {
+ *       rows: [{ row, cells: { A: value }, fills: { A: 'FFC000' } }],
+ *       merges: [{ top, left, bottom, right }]   // row numbers and 1-based column numbers
+ *   } } }>
  *
  * Values are strings, numbers (dates and times as Excel serials) or booleans.
+ * Fills are the solid background colours as RRGGBB, only when given as RGB.
  * Throws an Error with a Dutch message that can be shown as is.
  */
 (function (root) {
@@ -110,6 +115,29 @@
 		return name;
 	}
 
+	function cellRef(ref) {
+		var m = /^([A-Z]+)([0-9]+)$/.exec(ref || '');
+		return m ? { col: columnIndex(m[1]), row: +m[2] } : null;
+	}
+
+	// Background colour per cell style (index into cellXfs), as RRGGBB or null.
+	function styleFills(stylesXml) {
+		if (!stylesXml) return [];
+		var doc = xml(stylesXml);
+		var fills = all(doc, 'fill').map(function (fill) {
+			var pattern = all(fill, 'patternFill')[0];
+			if (!pattern || (pattern.getAttribute('patternType') || 'none') === 'none') return null;
+			var fg = all(pattern, 'fgColor')[0];
+			var rgb = fg && fg.getAttribute('rgb');
+			return rgb && /^[0-9A-Fa-f]{6,8}$/.test(rgb) ? rgb.slice(-6).toUpperCase() : null;
+		});
+		var xfs = all(doc, 'cellXfs')[0];
+		if (!xfs) return [];
+		return [].slice.call(xfs.childNodes).filter(function (n) { return n.localName === 'xf'; }).map(function (xf) {
+			return fills[+(xf.getAttribute('fillId') || 0)] || null;
+		});
+	}
+
 	function resolveTarget(target) {
 		if (target.charAt(0) === '/') return target.slice(1);
 		var parts = ('xl/' + target).split('/');
@@ -118,7 +146,7 @@
 		return out.join('/');
 	}
 
-	async function read(buffer) {
+	async function readBook(buffer) {
 		if (!buffer || buffer.byteLength === 0) fail('Het bestand is leeg.');
 		if (buffer.byteLength > MAX_FILE) fail('Het bestand is groter dan 10 MB. Is dit wel het programma?');
 		var head = new Uint8Array(buffer, 0, Math.min(8, buffer.byteLength));
@@ -137,6 +165,9 @@
 		var sharedXml = await readText(buffer, entries, 'xl/sharedStrings.xml');
 		if (sharedXml) shared = all(xml(sharedXml), 'si').map(stringText);
 
+		var fillOfStyle = styleFills(await readText(buffer, entries, 'xl/styles.xml'));
+
+		var names = [];
 		var sheets = {};
 		for (var sheet of all(xml(workbookXml), 'sheet')) {
 			var relId = sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sheet.getAttribute('r:id');
@@ -144,8 +175,10 @@
 			var sheetXml = path ? await readText(buffer, entries, path) : null;
 			if (!sheetXml) continue;
 			var rows = [];
-			all(xml(sheetXml), 'row').forEach(function (rowNode) {
+			var sheetDoc = xml(sheetXml);
+			all(sheetDoc, 'row').forEach(function (rowNode) {
 				var cells = {};
+				var fills = {};
 				var any = false;
 				var next = 1; // some writers leave out the cell reference; then cells follow each other
 				all(rowNode, 'c').forEach(function (c) {
@@ -162,16 +195,35 @@
 					else if (type === 'str' || type === 'e' || type === 'd') value = v ? v.textContent : null;
 					else value = v && v.textContent !== '' ? Number(v.textContent) : null;
 					if (typeof value === 'string') value = value.replace(/ /g, ' ').trim();
-					if (value !== null && value !== '' && column) { cells[column] = value; any = true; }
+					if (value !== null && value !== '' && column) {
+						cells[column] = value;
+						any = true;
+						var fill = fillOfStyle[+(c.getAttribute('s') || 0)];
+						if (fill) fills[column] = fill;
+					}
 				});
-				if (any) rows.push({ row: +rowNode.getAttribute('r') || rows.length + 1, cells: cells });
+				if (any) rows.push({ row: +rowNode.getAttribute('r') || rows.length + 1, cells: cells, fills: fills });
 			});
-			sheets[sheet.getAttribute('name')] = rows;
+			var merges = [];
+			all(sheetDoc, 'mergeCell').forEach(function (node) {
+				var ends = (node.getAttribute('ref') || '').split(':').map(cellRef);
+				if (ends.length === 2 && ends[0] && ends[1]) merges.push({ top: ends[0].row, left: ends[0].col, bottom: ends[1].row, right: ends[1].col });
+			});
+			var name = sheet.getAttribute('name');
+			names.push(name);
+			sheets[name] = { rows: rows, merges: merges };
 		}
-		return sheets;
+		return { names: names, sheets: sheets };
 	}
 
-	var api = { read: read };
+	async function read(buffer) {
+		var book = await readBook(buffer);
+		var out = {};
+		book.names.forEach(function (name) { out[name] = book.sheets[name].rows; });
+		return out;
+	}
+
+	var api = { read: read, readBook: readBook, columnIndex: columnIndex, columnName: columnName };
 	if (typeof module === 'object' && module.exports) module.exports = api;
 	else root.WaeverstadXlsx = api;
 })(typeof window !== 'undefined' ? window : this);

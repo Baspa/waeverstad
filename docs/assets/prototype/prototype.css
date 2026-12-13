@@ -105,6 +105,8 @@
 .dropzone.is-busy label { cursor: progress; }
 .dropzone.is-busy .dropzone-button { opacity: 0.7; }
 
+.upload .upload-legacy { margin-top: 16px; font-size: 14px; }
+.upload-legacy b { color: #ffec96; font-weight: 600; }
 .upload-privacy { grid-column: 1 / -1; color: #cde9ca; font-size: 13px; }
 
 /* Outcome of an upload */

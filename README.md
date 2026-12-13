@@ -6,7 +6,7 @@ The first piece is a new programme page. The old page showed the programme as th
 
 **Live concept:** https://baspa.github.io/waeverstad/ (2026 sample programme; use the links in the top bar to simulate a moment during carnival)
 
-**Prototype, Excel upload:** https://baspa.github.io/waeverstad/prototype.html. Upload a filled-in Excel template and the timeline is rebuilt from it. This shows the association how editing could work. It runs entirely in the browser; the real WP-admin upload isn't built yet.
+**Prototype, Excel upload:** https://baspa.github.io/waeverstad/prototype.html. Upload a filled-in Excel template and the timeline is rebuilt from it. This shows the association how editing could work. For now it also reads the old timetable workbook (the grid with 15-minute columns). It runs entirely in the browser; the real WP-admin upload isn't built yet.
 
 ## What's in here
 
@@ -16,7 +16,7 @@ The first piece is a new programme page. The old page showed the programme as th
 | `waeverstad-schedule/data/schedule.json` | The programme. This is the file you edit each year |
 | `demo/build.php` | Builds the public concept and prototype pages into `docs/` using the same renderer |
 | `demo/build-template.py` | Builds the example Excel template from `schedule.json` |
-| `demo/prototype/` | The upload prototype: xlsx reader, importer, JS port of the renderer, parity test |
+| `demo/prototype/` | The upload prototype: xlsx reader, template importer, temporary importer for the old timetable grid, JS port of the renderer, parity test |
 | `docs/` | GitHub Pages output (do not edit by hand; rebuild instead) |
 | `reference/2026/` | The old posters and logo, kept as source material |
 | `PRODUCT.md` | Product context: who uses this, constraints, principles |
