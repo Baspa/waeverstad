@@ -44,12 +44,42 @@ function waeverstad_schedule_data(): ?array
     return is_array($data) ? $data : null;
 }
 
+/**
+ * The display font is the theme's WAEV (Intro Rust), uploaded in Divi. Divi
+ * only prints its @font-face on pages whose modules use the font, so a page
+ * with just the shortcode would fall back to Poppins. Declare it here as well.
+ */
+function waeverstad_schedule_font_face(): string
+{
+    $fonts = get_option('et_uploaded_fonts');
+    $urls = is_array($fonts) && is_array($fonts['WAEV'] ?? null) ? ($fonts['WAEV']['font_url'] ?? null) : null;
+    if (is_string($urls)) {
+        $urls = [strtolower(pathinfo((string) wp_parse_url($urls, PHP_URL_PATH), PATHINFO_EXTENSION)) => $urls];
+    }
+    if (!is_array($urls)) {
+        return '';
+    }
+    $src = [];
+    foreach (['woff2' => 'woff2', 'woff' => 'woff', 'ttf' => 'truetype', 'otf' => 'opentype'] as $ext => $format) {
+        $fontUrl = $urls[$ext] ?? null;
+        if (is_string($fontUrl) && preg_match('#^https?://[^\s"\'()<>\\\\]+$#', $fontUrl)) {
+            $src[] = 'url("' . $fontUrl . '") format("' . $format . '")';
+        }
+    }
+
+    return $src === [] ? '' : '@font-face{font-family:"WAEV";font-display:swap;src:' . implode(',', $src) . '}';
+}
+
 add_action('wp_enqueue_scripts', function (): void {
     $url = plugin_dir_url(__FILE__) . 'assets/';
     $dir = __DIR__ . '/assets/';
 
     wp_register_style('waeverstad-schedule', $url . 'schedule.css', [], (string) filemtime($dir . 'schedule.css'));
     wp_register_script('waeverstad-schedule', $url . 'schedule.js', [], (string) filemtime($dir . 'schedule.js'), ['in_footer' => true, 'strategy' => 'defer']);
+    $fontFace = waeverstad_schedule_font_face();
+    if ($fontFace !== '') {
+        wp_add_inline_style('waeverstad-schedule', $fontFace);
+    }
 
     // Print the stylesheet in <head> when the shortcode is on this page (Divi modules included).
     $post = get_post();
