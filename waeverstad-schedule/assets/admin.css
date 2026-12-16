@@ -1,0 +1,37 @@
+/* Programma page in WP-admin. Plain WordPress admin look; only the preview uses the site's green. */
+
+.wvs-admin .wvs-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+	gap: 16px;
+	margin: 16px 0;
+}
+
+.wvs-admin .wvs-card {
+	margin: 0 0 16px;
+	padding: 2px 20px 16px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.wvs-admin .wvs-cards .wvs-card { margin: 0; }
+.wvs-admin .wvs-card--concept { border-left: 4px solid #dba617; }
+.wvs-admin .wvs-card h2 { margin: 1em 0 0.5em; font-size: 1.2em; }
+.wvs-admin .wvs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.wvs-admin .wvs-inline-form { display: inline; margin: 0; }
+.wvs-admin .button-link.wvs-danger { color: #b32d2e; }
+.wvs-admin .button-link.wvs-danger:hover { color: #8a2424; }
+.wvs-admin .wvs-label { display: block; margin-bottom: 6px; font-weight: 600; }
+.wvs-admin .wvs-check .notice { margin: 8px 0 0; }
+.wvs-admin .wvs-list { margin: 4px 0 8px 20px; list-style: disc; }
+
+.wvs-admin .wvs-preview summary { padding: 14px 0 6px; font-size: 1.2em; font-weight: 600; cursor: pointer; }
+
+.wvs-admin .wvs-preview-canvas {
+	margin: 8px 0 4px;
+	padding: 24px 16px;
+	border-radius: 4px;
+	background: #09a552;
+}

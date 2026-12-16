@@ -2,10 +2,16 @@
  * Turns the sheets of the programme template (Dagen, Locaties, Programma)
  * into schedule data for the renderer, and checks it on the way.
  *
+ *   WaeverstadImport.fromBook(book) -> { data, errors, warnings, stats, grid?, sheet? }
  *   WaeverstadImport.fromSheets(sheets) -> { data, errors, warnings, stats }
  *
- * `sheets` is the output of WaeverstadXlsx.read(). Errors and warnings are
- * { sheet, row, message } with Dutch messages for the person who filled it in.
+ * fromBook takes the output of WaeverstadXlsx.readBook() and picks the
+ * template when the file has its tabs, otherwise the old timetable grid
+ * (import-grid.js, temporary). fromSheets takes WaeverstadXlsx.read().
+ * Errors and warnings are { sheet, row, message } with Dutch messages for the
+ * person who filled it in.
+ *
+ * Used by the WordPress admin page (assets/admin.js) and the demo prototype.
  */
 (function (root) {
 	'use strict';
@@ -309,7 +315,27 @@
 		return { data: data, errors: errors, warnings: warnings, stats: { acts: acts, days: ordered.length, locations: locations.length } };
 	}
 
+	var TEMPLATE_TABS = ['programma', 'dagen', 'locaties'];
+
+	function fromBook(book) {
+		var isTemplate = book.names.some(function (name) { return TEMPLATE_TABS.indexOf(name.trim().toLowerCase()) >= 0; });
+		if (!isTemplate) {
+			var Grid = typeof module === 'object' && module.exports ? require('./import-grid.js') : root.WaeverstadGrid;
+			var gridSheet = Grid && Grid.find(book);
+			if (gridSheet) {
+				var outcome = Grid.fromBook(book, gridSheet);
+				outcome.grid = true;
+				return outcome;
+			}
+			return { data: null, errors: [{ sheet: null, row: null, message: 'Dit is geen invulbestand (met de tabbladen Programma, Dagen en Locaties) en ook geen oud rooster (een rij met tijden zoals 13.00u, met de dagen eronder). Gebruik het voorbeeldbestand als basis.' }], warnings: [], stats: null };
+		}
+		var sheets = {};
+		book.names.forEach(function (name) { sheets[name] = book.sheets[name].rows; });
+		return fromSheets(sheets);
+	}
+
 	var api = {
+		fromBook: fromBook,
 		fromSheets: fromSheets,
 		parseTime: parseTime,
 		parseDate: parseDate,

@@ -2,7 +2,8 @@
  * Prototype page: read an uploaded Excel file in the browser, check it, and
  * replace the timeline with one built from it. Nothing is sent or stored.
  * Reads the template (Programma, Dagen, Locaties) and, for now, also the old
- * timetable grid (import-grid.js).
+ * timetable grid. The reader and importers are the plugin's own
+ * (waeverstad-schedule/assets/import/), copied in by demo/build.php.
  * Needs renderer.js, xlsx-reader.js, import.js, import-grid.js and schedule.js.
  */
 (function () {
@@ -107,23 +108,6 @@
 
 	function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
 
-	// The template when it has its tabs; otherwise the old timetable grid, if the file is one.
-	function readWorkbook(book) {
-		var TEMPLATE_TABS = ['programma', 'dagen', 'locaties'];
-		var isTemplate = book.names.some(function (name) { return TEMPLATE_TABS.indexOf(name.trim().toLowerCase()) >= 0; });
-		if (!isTemplate) {
-			var gridSheet = window.WaeverstadGrid && window.WaeverstadGrid.find(book);
-			if (gridSheet) {
-				var outcome = window.WaeverstadGrid.fromBook(book, gridSheet);
-				outcome.grid = true;
-				return outcome;
-			}
-			return { errors: [{ sheet: null, row: null, message: 'Dit is geen invulbestand (met de tabbladen Programma, Dagen en Locaties) en ook geen oud rooster (een rij met tijden zoals 13.00u, met de dagen eronder). Gebruik het voorbeeldbestand als basis.' }], warnings: [] };
-		}
-		var sheets = {};
-		book.names.forEach(function (name) { sheets[name] = book.sheets[name].rows; });
-		return window.WaeverstadImport.fromSheets(sheets);
-	}
 
 	async function handle(file) {
 		if (!file) return;
@@ -134,7 +118,7 @@
 
 		var outcome;
 		try {
-			outcome = readWorkbook(await window.WaeverstadXlsx.readBook(await file.arrayBuffer()));
+			outcome = window.WaeverstadImport.fromBook(await window.WaeverstadXlsx.readBook(await file.arrayBuffer()));
 		} catch (err) {
 			outcome = { errors: [{ sheet: null, row: null, message: err && err.message ? err.message : 'Het bestand kon niet worden gelezen.' }], warnings: [] };
 		}

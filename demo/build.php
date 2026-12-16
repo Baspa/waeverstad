@@ -40,9 +40,10 @@ $copies = [
     $sourceAssets . '/site.css' => 'site.css',
     $prototypeSource . '/prototype.css' => 'prototype/prototype.css',
     $prototypeSource . '/renderer.js' => 'prototype/renderer.js',
-    $prototypeSource . '/xlsx-reader.js' => 'prototype/xlsx-reader.js',
-    $prototypeSource . '/import.js' => 'prototype/import.js',
-    $prototypeSource . '/import-grid.js' => 'prototype/import-grid.js',
+    // The Excel reader and importers belong to the plugin (its admin upload uses them too).
+    $plugin . '/assets/import/xlsx-reader.js' => 'prototype/xlsx-reader.js',
+    $plugin . '/assets/import/import.js' => 'prototype/import.js',
+    $plugin . '/assets/import/import-grid.js' => 'prototype/import-grid.js',
     $prototypeSource . '/prototype.js' => 'prototype/prototype.js',
     $sourceAssets . '/waeverstad-programma-voorbeeld.xlsx' => 'waeverstad-programma-voorbeeld.xlsx',
 ];

@@ -2,7 +2,7 @@
 
 How the programme gets onto the site today, what data the timeline needs, and the options for letting the association edit it themselves.
 
-_Status: direction chosen (Excel template, see below); the WP-admin upload is not built yet. Last updated 2026-12-13._
+_Status: built. The plugin (0.2.0) has a Programma page in WP-admin: upload the Excel, keep it as a concept, publish, roll back. Last updated 2026-12-16._
 
 ## How it is delivered today
 
@@ -15,7 +15,7 @@ _Status: direction chosen (Excel template, see below); the WP-admin upload is no
 - The workbook also holds a scratch tab with **artist fees** and a copy of the grid made for one person. **It must never be committed to this repo or uploaded to the site.** Only the programme itself belongs here.
 - A grid like this is fragile to read by program: times come from merged-cell widths and locations from notes in brackets. The template (below) replaces it. **For now the prototype also reads the grid** (see "Temporary: the old grid"), so the association can see their current file on the new timeline while they switch.
 - For the concept, the 2026 programme was typed over from the posters into `waeverstad-schedule/data/schedule.json`. Waevertent times were read off the poster.
-- Right now only someone comfortable editing JSON can change the programme. In practice that means the site maintainer.
+- Until plugin 0.2.0 only someone comfortable editing JSON could change the programme. Now editors upload the Excel in WP-admin (see "In WordPress" below).
 
 ## What changes in 2027
 
@@ -67,14 +67,15 @@ The programme is already drafted in Excel, so volunteers keep their tool. What c
 2. Edit it in Excel, Numbers or Google Sheets and save as `.xlsx`.
 3. Upload it on the prototype page: the timeline below is rebuilt from the file, or a list says per tab and row what is wrong.
 
-The prototype reads the file in the browser and sends or stores nothing. Its code (`demo/prototype/`):
+The prototype reads the file in the browser and sends or stores nothing. The import scripts are shared with WP-admin:
 
 | File | Role |
 |---|---|
-| `xlsx-reader.js` | Unzips the `.xlsx` and reads cell values; no library |
-| `import.js` | Maps the three tabs to the `schedule.json` format and checks every row |
-| `renderer.js` | JavaScript port of the PHP renderer; `parity-test.mjs` checks the output is byte for byte the same |
-| `prototype.js` | The upload UI |
+| `waeverstad-schedule/assets/import/xlsx-reader.js` | Unzips the `.xlsx` and reads cell values and fill colours; no library |
+| `waeverstad-schedule/assets/import/import.js` | Maps the three tabs to the `schedule.json` format and checks every row; `fromBook` picks the template or the old grid |
+| `waeverstad-schedule/assets/import/import-grid.js` | Temporary: reads the old timetable grid |
+| `demo/prototype/renderer.js` | JavaScript port of the PHP renderer; `parity-test.mjs` checks the output is byte for byte the same |
+| `demo/prototype/prototype.js` | The prototype's upload UI |
 
 **The template** (column names are matched loosely, so "Van (of dagdeel)" and "van" both work):
 
@@ -94,7 +95,7 @@ The prototype reads the file in the browser and sends or stores nothing. Its cod
 
 ### Temporary: the old grid
 
-At the request of the site maintainer, the prototype also accepts the old timetable workbook (`demo/prototype/import-grid.js`). It is a bridge, not a second format to keep: once the association works from the template it can be removed (one script tag in `demo/build.php` and the `readWorkbook` branch in `prototype.js`).
+At the request of the site maintainer, the prototype and WP-admin also accept the old timetable workbook (`waeverstad-schedule/assets/import/import-grid.js`). It is a bridge, not a second format to keep. Once the association works from the template it can be removed: the file, its script tag in `demo/build.php`, its `wp_enqueue_script` in `includes/class-admin.php`, and the grid branch of `fromBook` in `import.js`.
 
 How the grid is read:
 - **Header row:** evenly spaced times (`11.00u`, `11.30u`, …) give the time of every column (15 minutes in the 2026 file).
@@ -119,7 +120,16 @@ How the grid is read:
 
 With the 2026 workbook this gives 53 acts on 6 days, in the Waevertent, Buiten podium and Gij&Ik. That is the concept version: the posters were made from a later one.
 
-**Still to build for the real site:** the same import in PHP inside the plugin, an upload page in WP-admin with a preview before publishing, and keeping the previous version so a bad upload can be rolled back. The JS importer and its tests are the specification for that.
+### In WordPress: the Programma page
+
+Editors (the `edit_pages` capability: editors and administrators, not authors or contributors) find **Programma** in the WP-admin menu.
+
+- **Reading the file happens in the browser,** with the same scripts as the prototype, so the messages are the same. No PHP port of the importer was needed, and the `.xlsx` itself never reaches the server: only the resulting programme is posted, as JSON.
+- **The server doesn't trust that JSON.** `includes/class-validator.php` rebuilds it field by field: known fields only, valid UTF-8 without control characters, length limits, real dates, stage times as HH:MM with the end after the start, horeca without times, at most 400 items a day. Text is escaped when the timeline is drawn. The form has a nonce, and every action checks the capability.
+- **Concept, live, previous** (`includes/class-store.php`). An upload becomes the concept. Publishing moves the live version to *previous* and the concept to *live*. "Vorige versie terugzetten" swaps live and previous, so an undo can itself be undone. Before the first publish, *previous* is the bundled sample.
+- **Storage is the database,** in three `wp_options` rows that aren't autoloaded. Files in the plugin folder can be downloaded by URL, so a programme that isn't announced yet must never be put there.
+- **Checking a concept on the site:** a draft page with `[waeverstad_schedule source="concept"]` shows the concept with the site's own theme and fonts, with a "Concept" note above it. Anyone without `edit_pages` sees only the "not available" line, even if the page is published by mistake. The page is marked `DONOTCACHEPAGE` so a caching plugin doesn't keep a copy.
+- **Tested** against a local WordPress with editor, contributor and logged-out sessions: upload (template, grid, a file with errors), concept page, publish, roll back twice, requests without a nonce or capability (403), and no unpublished names in what visitors or contributors receive.
 
 Option 3 is attractive for last-minute changes during carnival. It could be added later as a second source, but not as the only source. A Google Sheet with the same three tabs would work with the same importer.
 

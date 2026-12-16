@@ -1,15 +1,21 @@
 """Builds the example Excel file (the programme template) from schedule.json.
 
     python3 demo/build-template.py
+    python3 demo/build-template.py --source other.json --target other.xlsx
 
 Output: demo/assets/waeverstad-programma-voorbeeld.xlsx, which demo/build.php
 copies to docs/assets/ for the prototype page. Needs openpyxl
 (python3 -m pip install openpyxl).
 
-The sheets and column names are the contract with demo/prototype/import.js:
+With --source/--target it fills the same template from another programme,
+e.g. a line-up that is not public yet. Keep such files outside this repo.
+
+The sheets and column names are the contract with
+waeverstad-schedule/assets/import/import.js:
 Dagen, Locaties and Programma. Change them together.
 """
 
+import argparse
 import json
 from datetime import date
 from pathlib import Path
@@ -61,8 +67,9 @@ def dropdown(sheet, cells, source, prompt):
     sheet.add_data_validation(rule)
 
 
-def main():
-    data = json.loads(SOURCE.read_text(encoding='utf-8'))
+def main(source=SOURCE, target=TARGET):
+    data = json.loads(source.read_text(encoding='utf-8'))
+    is_example = source == SOURCE
     locations = {location['id']: location for location in data['locations']}
     book = Workbook()
 
@@ -72,7 +79,8 @@ def main():
     intro.column_dimensions['A'].width = 110
     lines = [
         ('Programma Waeverstad Feest!: invulbestand', Font(bold=True, size=16, color=GREEN_DARK)),
-        ('Voorbeeld gevuld met het programma van 2026. Maandag staat er al in de nieuwe vorm: één titel met onderdelen.', Font(italic=True)),
+        ('Voorbeeld gevuld met het programma van 2026. Maandag staat er al in de nieuwe vorm: één titel met onderdelen.'
+         if is_example else f"Programma {data['year']}.", Font(italic=True)),
         ('', None),
         ('Zo werkt het', Font(bold=True, size=13, color=GREEN_DARK)),
         ('1. Vul de tabbladen Programma, Dagen en Locaties in. Laat de kopregels en de namen van de tabbladen staan.', None),
@@ -167,10 +175,14 @@ def main():
     for sheet in (programme, days, places):
         sheet.sheet_properties.tabColor = YELLOW_LIGHT
     book.properties.creator = 'Waeverstad Feest!'
-    book.properties.title = 'Programma Waeverstad Feest! (voorbeeld)'
-    book.save(TARGET)
-    print(TARGET.relative_to(ROOT))
+    book.properties.title = 'Programma Waeverstad Feest! (voorbeeld)' if is_example else f"Programma Waeverstad Feest! {data['year']}"
+    book.save(target)
+    print(target)
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--source', type=Path, default=SOURCE, help='programme JSON (default: the plugin sample)')
+    parser.add_argument('--target', type=Path, default=TARGET, help='Excel file to write')
+    args = parser.parse_args()
+    main(args.source.resolve(), args.target.resolve())

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Waeverstad Schedule
- * Description:       Het carnavalsprogramma van Waeverstad Feest! als tijdlijn voor telefoon en desktop. Plaats de shortcode [waeverstad_schedule] op de programmapagina.
- * Version:           0.1.0
+ * Description:       Het carnavalsprogramma van Waeverstad Feest! als tijdlijn voor telefoon en desktop. Upload het programma onder Programma in het menu en plaats de shortcode [waeverstad_schedule] op de programmapagina.
+ * Version:           0.2.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            Bas van Dinther
@@ -13,12 +13,25 @@
 defined('ABSPATH') || exit;
 
 require_once __DIR__ . '/includes/class-renderer.php';
+require_once __DIR__ . '/includes/class-validator.php';
+require_once __DIR__ . '/includes/class-store.php';
+
+use Waeverstad\Schedule\Admin;
+use Waeverstad\Schedule\Renderer;
+use Waeverstad\Schedule\Store;
 
 const WAEVERSTAD_SCHEDULE_SHORTCODE = 'waeverstad_schedule';
 
+if (is_admin()) {
+    require_once __DIR__ . '/includes/class-admin.php';
+    Admin::register(__FILE__);
+}
+
 /**
- * Loads the schedule. The file path can be overridden with the
- * 'waeverstad_schedule_data_path' filter, e.g. to a file in uploads.
+ * The plugin's own programme file, used until a programme is published from
+ * the admin page. The path can be overridden with the
+ * 'waeverstad_schedule_data_path' filter. Don't put a programme that isn't
+ * public yet in a file: files in the plugin folder can be downloaded by URL.
  */
 function waeverstad_schedule_data(): ?array
 {
@@ -45,17 +58,39 @@ add_action('wp_enqueue_scripts', function (): void {
     }
 });
 
+/**
+ * [waeverstad_schedule]                  the published programme
+ * [waeverstad_schedule title=""]         without the plugin's own heading
+ * [waeverstad_schedule source="concept"] the last upload, for editors only
+ */
 add_shortcode(WAEVERSTAD_SCHEDULE_SHORTCODE, function ($atts): string {
-    $atts = shortcode_atts(['title' => 'Programma'], (array) $atts, WAEVERSTAD_SCHEDULE_SHORTCODE);
+    $atts = shortcode_atts(['title' => 'Programma', 'source' => 'live'], (array) $atts, WAEVERSTAD_SCHEDULE_SHORTCODE);
 
-    $data = waeverstad_schedule_data();
-    if ($data === null) {
-        return waeverstad_schedule_unavailable('Het bestand data/schedule.json kon niet worden gelezen of is geen geldige JSON.');
+    $prefix = '';
+    if ($atts['source'] === 'concept') {
+        // A concept can be a line-up that isn't public yet: never show it to visitors, never cache it.
+        if (!current_user_can(Store::CAPABILITY)) {
+            return waeverstad_schedule_unavailable('');
+        }
+        if (!defined('DONOTCACHEPAGE')) {
+            define('DONOTCACHEPAGE', true);
+        }
+        $record = Store::get(Store::CONCEPT);
+        if ($record === null) {
+            return waeverstad_schedule_unavailable('Er is geen concept. Upload een programma onder Programma in het WordPress-menu.');
+        }
+        $data = $record['data'];
+        $prefix = '<p class="wvp-concept-note"><strong>Concept</strong> · alleen zichtbaar voor ingelogde redacteuren. Publiceren gaat via Programma in het WordPress-menu.</p>';
+    } else {
+        $data = Store::get(Store::LIVE)['data'] ?? waeverstad_schedule_data();
+        if ($data === null) {
+            return waeverstad_schedule_unavailable('Er is nog geen programma gepubliceerd en het voorbeeldbestand van de plugin ontbreekt.');
+        }
     }
 
     // A mistake in the data (e.g. an act without an end time) must never take the whole page down.
     try {
-        $html = (new \Waeverstad\Schedule\Renderer($data, ['title' => (string) $atts['title']]))->render();
+        $html = (new Renderer($data, ['title' => (string) $atts['title']]))->render();
     } catch (\Throwable $error) {
         error_log('Waeverstad Schedule: ' . $error->getMessage());
 
@@ -68,7 +103,7 @@ add_shortcode(WAEVERSTAD_SCHEDULE_SHORTCODE, function ($atts): string {
     wp_enqueue_style('waeverstad-schedule');
     wp_enqueue_script('waeverstad-schedule');
 
-    return $html;
+    return $prefix . $html;
 });
 
 /**
@@ -77,9 +112,9 @@ add_shortcode(WAEVERSTAD_SCHEDULE_SHORTCODE, function ($atts): string {
  */
 function waeverstad_schedule_unavailable(string $reason): string
 {
-    if (current_user_can('edit_posts')) {
-        return '<p><strong>Het programma kon niet worden getoond.</strong> Controleer data/schedule.json in de plugin Waeverstad Schedule. Melding: '
-            . esc_html($reason) . '</p><p><small>Alleen zichtbaar voor ingelogde redacteuren.</small></p>';
+    if ($reason !== '' && current_user_can('edit_posts')) {
+        return '<p><strong>Het programma kon niet worden getoond.</strong> ' . esc_html($reason)
+            . '</p><p><small>Alleen zichtbaar voor ingelogde redacteuren.</small></p>';
     }
 
     return '<p>Het programma is op dit moment niet beschikbaar. Probeer het straks opnieuw.</p>';

@@ -172,6 +172,8 @@
 }
 
 .wvp[data-js] .wvp-theme-date { display: none; }
+/* A day without a title yet: the banner shows the date instead of staying empty. */
+.wvp[data-js] .wvp-theme-title:not(:has(.wvp-theme-part)) .wvp-theme-date { display: inline; }
 
 .wvp .wvp-theme-title {
 	padding: 0;
