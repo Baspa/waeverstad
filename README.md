@@ -67,6 +67,8 @@ Editors (anyone who may edit pages) do this in WP-admin under **Programma**:
 3. Check it in the preview on that page, or on a *draft* page with `[waeverstad_schedule source="concept"]`. That shortcode only shows the concept to logged-in editors (everyone else gets the "not available" line) and keeps the page out of the cache.
 4. **Publiceren op de site.** Every `[waeverstad_schedule]` now shows it. The version it replaced is kept: **Vorige versie terugzetten** swaps the two, and pressing it again swaps them back.
 
+Publishing and rolling back purge the LiteSpeed Cache (which the site uses) so visitors don't keep the old timeline. Another page cache can hook `waeverstad_schedule_live_changed`.
+
 **Unpublished programmes stay out of files.** The plugin stores the live, concept and previous programme in the database (`wp_options`: `waeverstad_schedule_live`, `waeverstad_schedule_concept`, `waeverstad_schedule_previous`, not autoloaded). Anything in the plugin folder can be downloaded by URL, so never put an unreleased programme in `data/`, and never in this public repo. Deactivating the plugin keeps the options; deleting it in WordPress removes them.
 
 ### The format

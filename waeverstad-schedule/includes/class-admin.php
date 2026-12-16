@@ -219,6 +219,7 @@ final class Admin
         if (!Store::publish()) {
             self::finish('error', 'Er is geen concept om te publiceren.');
         }
+        self::liveChanged();
         self::finish('success', 'Het concept staat nu op de site. De vorige versie is bewaard en kan worden teruggezet.');
     }
 
@@ -235,7 +236,18 @@ final class Admin
         if (!Store::revert()) {
             self::finish('error', 'Er is geen vorige versie.');
         }
+        self::liveChanged();
         self::finish('success', 'De vorige versie staat weer op de site. Wat er stond, is nu de vorige versie.');
+    }
+
+    /**
+     * Cached pages still hold the old timeline. waeverstadfeest.nl runs
+     * LiteSpeed Cache, so purge that; other caches can hook the action.
+     */
+    private static function liveChanged(): void
+    {
+        do_action('litespeed_purge_all');
+        do_action('waeverstad_schedule_live_changed');
     }
 
     private static function guard(string $action): void
